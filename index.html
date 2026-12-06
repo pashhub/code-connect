@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Code Connect — Play Connect Four & Five</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f5f3;
+    --surface:#ffffff;
+    --surface-2:#eceee9;
+    --ink:#161a17;
+    --muted:#5b655e;
+    --line:#dde1da;
+    --accent:#0e7a55;
+    --accent-ink:#ffffff;
+    --accent-soft:#e2f2ea;
+    --board:#1f55a5;
+    --board-deep:#17417e;
+    --hole:#101623;
+    --p1:#e5484d;
+    --p2:#f5c518;
+    --gap:8px;
+    --shadow:0 12px 32px rgba(18,24,19,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e110f;
+      --surface:#171a18;
+      --surface-2:#1f2420;
+      --ink:#edf1ed;
+      --muted:#9aa79e;
+      --line:#2a302b;
+      --accent:#2ebf8a;
+      --accent-ink:#07120d;
+      --accent-soft:#173528;
+      --board:#1a4a8f;
+      --board-deep:#123763;
+      --hole:#0a0e18;
+      --shadow:0 12px 32px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55}
+  a{color:var(--accent);text-underline-offset:3px}
+  button{min-height:44px}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 56px}
+
+  /* header intro */
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);background:var(--surface);padding:7px 11px;border-radius:999px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);flex:none}
+  h1{font-size:clamp(34px,6vw,56px);line-height:.98;letter-spacing:-.03em;margin:18px 0 14px;font-weight:700}
+  h1 span{color:var(--accent)}
+  .lead{font-size:18px;color:var(--muted);max-width:640px;margin:0}
+  .lead strong{color:var(--ink);font-weight:600}
+
+  /* game card */
+  .gamecard{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:20px}
+  .game-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+  .seg button{border:0;background:transparent;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14.5px;cursor:pointer;color:var(--muted);min-height:40px;font-family:inherit}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  .field{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);font-weight:600}
+  .field select{font:inherit;font-size:14.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 12px;min-height:44px;cursor:pointer}
+  .ctl-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{appearance:none;border:0;cursor:pointer;border-radius:999px;padding:12px 18px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;min-height:48px;font-family:inherit}
+  .btn-sm{padding:10px 16px;min-height:44px;font-size:14.5px}
+  .btn-primary{background:var(--accent);color:var(--accent-ink)}
+  .btn-primary:active{transform:translateY(1px)}
+  .btn-ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+  .btn-undo{background:var(--accent-soft);color:var(--ink);border:2px solid var(--accent);font-size:16px;padding:13px 22px;min-height:52px}
+  .btn-undo:active{transform:translateY(1px)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .undobar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;margin-top:16px;text-align:center}
+  .undobar p{margin:0;color:var(--muted);font-size:13.5px;flex-basis:100%}
+  @media (min-width:681px){.undobar p{flex-basis:auto;text-align:left}}
+
+  .statusbar{display:flex;align-items:center;gap:10px;margin:18px 2px 4px;font-weight:600;font-size:17px;min-height:28px}
+  .turndot{width:19px;height:19px;border-radius:50%;flex:none;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18), inset 0 3px 0 rgba(255,255,255,.3);background:var(--muted)}
+  .turndot.p1{background:var(--p1)}
+  .turndot.p2{background:var(--p2)}
+
+  .boardwrap{max-width:660px;margin:4px auto 0}
+  .winbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
+  .winbar-label{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .winbar-label span{color:var(--muted);font-weight:500}
+  .preview{display:grid;grid-template-columns:repeat(9,1fr);gap:var(--gap);padding:0 10px}
+  .ghostbtn{appearance:none;background:transparent;border:0;aspect-ratio:1;display:grid;place-items:center;cursor:pointer;border-radius:50%;padding:0;min-height:0}
+  .ghostbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .ghost{width:84%;height:84%;border-radius:50%;opacity:0;transform:translateY(-5px);transition:opacity .15s,transform .15s;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18), inset 0 3px 0 rgba(255,255,255,.3);pointer-events:none}
+  .ghostbtn.show .ghost{opacity:.92;transform:translateY(0)}
+  .ghost.p1{background:var(--p1)}
+  .ghost.p2{background:var(--p2)}
+  .board{background:linear-gradient(180deg,var(--board),var(--board-deep));border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(9,1fr);gap:var(--gap);box-shadow:inset 0 -8px 0 rgba(0,0,0,.18)}
+  .cell{aspect-ratio:1;border-radius:50%;background:var(--hole);display:grid;place-items:center;cursor:pointer}
+  .cell.colhi{box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+  .cell.off{background:#79827b;opacity:.45;cursor:not-allowed}
+  .ghostbtn.off{cursor:not-allowed}
+  .ghostbtn.off .ghost{opacity:.38;background:#8f978f;transform:none;box-shadow:none}
+  .disc{width:86%;height:86%;border-radius:50%;box-shadow:inset 0 -6px 0 rgba(0,0,0,.20), inset 0 4px 0 rgba(255,255,255,.28)}
+  .disc.p1{background:var(--p1)}
+  .disc.p2{background:var(--p2)}
+  .disc.fall{animation:fall .55s cubic-bezier(.55,.06,.68,.19);position:relative;z-index:3;will-change:transform}
+  @keyframes fall{0%{transform:translateY(var(--from,-200px))}72%{transform:translateY(0)}84%{transform:translateY(-6%)}93%{transform:translateY(2%)}100%{transform:translateY(0)}}
+  .disc.win{animation:winpulse .65s ease-in-out infinite alternate}
+  .disc.fall.win{animation:fall .55s cubic-bezier(.55,.06,.68,.19),winpulse .65s ease-in-out .8s infinite alternate}
+  @keyframes winpulse{from{transform:scale(1)}to{transform:scale(1.1);box-shadow:inset 0 -6px 0 rgba(0,0,0,.20), inset 0 4px 0 rgba(255,255,255,.28), 0 0 0 4px #ffffff}}
+  .board.locked .cell{cursor:default}
+
+  .scorebar{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+  .scoreitem{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:8px 15px;font-size:14px;font-weight:600}
+  .mini{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+  .mini.p1{background:var(--p1)}
+  .mini.p2{background:var(--p2)}
+  .mini.draw{background:var(--muted)}
+  .scoreitem b{font-family:"IBM Plex Mono",monospace}
+  .gamehint{text-align:center;color:var(--muted);font-size:13.5px;margin:12px 0 0}
+
+  /* file card */
+  .section{margin-top:36px}
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+  h2{font-size:22px;letter-spacing:-.02em;margin:0}
+  .hint{color:var(--muted);font-size:14px;margin:0}
+  .filecard{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+  .filecard-top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:20px 20px 18px}
+  .filemeta{display:flex;gap:14px;align-items:center;min-width:0}
+  .fileicon{width:52px;height:52px;border-radius:12px;background:var(--board-deep);color:#fff;display:grid;place-items:center;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:13px;flex:none}
+  .filename{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:17px;word-break:break-all}
+  .filesub{color:var(--muted);font-size:13.5px;margin-top:2px}
+  .actions{display:flex;flex-wrap:wrap;gap:10px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+  .stat{padding:14px 18px}
+  .stat + .stat{border-left:1px solid var(--line)}
+  .stat b{display:block;font-size:15px}
+  .stat span{font-size:13px;color:var(--muted)}
+
+  /* steps */
+  .steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .steps li{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .num{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px;margin-bottom:10px}
+  .steps b{display:block;margin-bottom:4px}
+  .steps p{margin:0;color:var(--muted);font-size:14px}
+
+  .note{margin-top:22px;background:var(--accent-soft);border-radius:14px;padding:16px 18px;font-size:14.5px}
+  .note strong{color:var(--accent)}
+  footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;box-shadow:var(--shadow);z-index:20;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-width:680px){
+    :root{--gap:5px}
+    .board{padding:7px}
+    .preview{padding:0 7px}
+    .winbar{flex-direction:column;align-items:flex-start}
+    .steps{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr}
+    .stat + .stat{border-left:0;border-top:1px solid var(--line)}
+    .filecard-top{align-items:flex-start;flex-direction:column}
+    .actions{width:100%}
+    .actions .btn{flex:1;justify-content:center}
+    .game-controls{flex-direction:column;align-items:stretch}
+    .seg{align-self:flex-start}
+    .ctl-actions .btn{flex:1;justify-content:center}
+    .gamecard{padding:16px 12px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .toast{transition:none}
+    .disc.fall{animation:none}
+    .disc.fall.win{animation:none}
+    .disc.win{animation:none;box-shadow:inset 0 -6px 0 rgba(0,0,0,.20), inset 0 4px 0 rgba(255,255,255,.28), 0 0 0 4px #ffffff}
+    .ghost{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker"><span class="dot"></span> pashhub / code-connect &nbsp;·&nbsp; wider board edition</div>
+  <h1>Connect Four —<br><span>now also Five.</span></h1>
+  <p class="lead">The board is now <strong>9 columns wide</strong> — one extra column on the left and one on the right. Play the classic <strong>Connect Four</strong>, or switch to <strong>Connect Five</strong> for the longer line — against the computer or a friend. In Connect Four those two side columns are <strong>grayed out and closed</strong>, so you play the middle seven; they open up in Connect Five. Against the computer you can <strong>play first or play second</strong> and let it open the game.</p>
+
+  <!-- Game -->
+  <section class="gamecard" aria-label="Connect Four and Connect Five game">
+    <div class="game-controls">
+      <div class="seg" role="group" aria-label="Game mode">
+        <button type="button" id="modeAi" aria-pressed="true">Vs Computer</button>
+        <button type="button" id="mode2p" aria-pressed="false">2 Players · Pass &amp; Play</button>
+      </div>
+      <label class="field" id="diffField">Difficulty
+        <select id="difficulty" aria-label="Computer difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+      <div class="ctl-actions">
+        <button class="btn btn-ghost btn-sm" id="undoBtn" type="button" aria-label="Undo last move" title="Undo — in Vs Computer, takes back your move and the computer's reply">↩ Undo last move</button>
+        <button class="btn btn-primary btn-sm" id="newBtn" type="button">New game</button>
+      </div>
+    </div>
+
+    <div class="winbar">
+      <div class="winbar-label">How many to win? <span id="winNote">First to 4 in a row</span></div>
+      <div class="seg" role="group" aria-label="Win length — four or five in a row">
+        <button type="button" id="win4Btn" aria-pressed="true">Connect 4</button>
+        <button type="button" id="win5Btn" aria-pressed="false">Connect 5</button>
+      </div>
+    </div>
+
+    <div class="winbar" id="orderBar">
+      <div class="winbar-label">Who goes first? <span id="orderNote">You are Red — you move first</span></div>
+      <div class="seg" role="group" aria-label="Play first or play second against the computer">
+        <button type="button" id="firstBtn" aria-pressed="true">Play first</button>
+        <button type="button" id="secondBtn" aria-pressed="false">Play second</button>
+      </div>
+    </div>
+
+    <p class="gamehint" id="modeNote" style="text-align:left;margin:14px 2px 0">Vs Computer — you against the computer. Use Play first / Play second above to choose who opens.</p>
+
+    <div class="statusbar" aria-live="polite">
+      <span class="turndot p1" id="statusDot"></span>
+      <span id="statusText">Your turn, Red</span>
+    </div>
+
+    <div class="boardwrap" id="boardwrap">
+      <div class="preview" id="preview"></div>
+      <div class="board" id="board" role="grid" aria-label="Connect board — 9 columns wide, 6 rows tall"></div>
+    </div>
+
+    <div class="undobar">
+      <button class="btn btn-undo" id="undoBtnMain" type="button" aria-label="Undo last move" disabled>↩ Undo last move</button>
+      <p id="undoHint" aria-live="polite">Nothing to undo yet — drop a disc first.</p>
+    </div>
+
+    <div class="scorebar" aria-label="Score">
+      <span class="scoreitem"><span class="mini p1"></span><span id="labelP1">You (Red)</span>&nbsp;<b id="scoreP1">0</b></span>
+      <span class="scoreitem"><span class="mini draw"></span>Draws&nbsp;<b id="scoreDraws">0</b></span>
+      <span class="scoreitem"><span class="mini p2"></span><span id="labelP2">Computer (Yellow)</span>&nbsp;<b id="scoreP2">0</b></span>
+    </div>
+    <p class="gamehint" id="gameHint">The leftmost and rightmost columns are grayed out and closed in Connect 4 — play the middle 7 columns. First to line up four — across, down, or diagonally — wins.</p>
+  </section>
+
+  <!-- Download card -->
+  <section class="section" aria-label="Download the game">
+    <div class="section-head">
+      <h2>Take the game with you</h2>
+      <p class="hint">The whole game, one file</p>
+    </div>
+    <div class="filecard">
+      <div class="filecard-top">
+        <div class="filemeta">
+          <div class="fileicon">&lt;/&gt;</div>
+          <div>
+            <div class="filename">code-connect.html</div>
+            <div class="filesub">Single compiled file · the full 9-column Connect 4 &amp; 5 game inside</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="downloadBtn" type="button">↓ Download .html</button>
+          <button class="btn btn-ghost" id="copyBtn" type="button">Copy code</button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>9 columns</b><span>One extra on each side — 6 rows tall</span></div>
+        <div class="stat"><b>4 or 5 to win</b><span>Switch between Connect 4 and Connect 5</span></div>
+        <div class="stat"><b>Works offline</b><span>One file, open it in any browser</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How to play -->
+  <section class="section" aria-label="How to play">
+    <div class="section-head"><h2>How to play</h2></div>
+    <ol class="steps">
+      <li><div class="num">1</div><b>Set up the game, then drop a disc</b><p>Choose Connect 4 or Connect 5, and — against the computer — Play first (you are Red) or Play second (the computer is Red and opens, you are Yellow). Changing either starts a new game. In Connect 4 the leftmost and rightmost columns are grayed out, so drop into any of the middle 7 columns; in Connect 5 all 9 columns are open.</p></li>
+      <li><div class="num">2</div><b>Connect your line</b><p>Line up 4 discs in Connect 4 mode, or 5 discs in Connect 5 mode — horizontally, vertically, or diagonally — to win the round. The wider board gives you more angles to try.</p></li>
+      <li><div class="num">3</div><b>Made a mistake? Undo it</b><p>Tap “Undo last move” under the board. In 2 Players it removes the last disc; against the computer it removes your last move and the computer’s reply, in both Connect 4 and Connect 5.</p></li>
+    </ol>
+    <div class="note"><strong>Good to know:</strong> The downloaded file is the same game — no install, no server, nothing else to zip up. Send it to anyone and they can play it by just opening it.</div>
+  </section>
+
+  <footer>
+    <span>From the repo <a href="https://github.com/pashhub/code-connect" target="_blank" rel="noopener">github.com/pashhub/code-connect</a></span>
+    <span>Connect Four &amp; Five · 9-column single-file edition</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var R = 6, C = 9, WIN = 4, CENTER = 4;
+  var ORDER = [4, 3, 5, 2, 6, 1, 7, 0, 8];
+  var grid, history, current, gameOver, winSet, lastResult;
+  var mode = "ai", difficulty = "medium", busy = false, hoverCol = -1;
+  var falling = false, fallTimer = null, lastFallMs = 0;
+  var humanPlayer = 1, computerPlayer = 2, aiTimer = null;
+  var scores = { p1: 0, p2: 0, draws: 0 };
+  function colorName(p){ return p === 1 ? "Red" : "Yellow"; }
+
+  var boardEl = document.getElementById("board");
+  var previewEl = document.getElementById("preview");
+  var wrapEl = document.getElementById("boardwrap");
+  var statusText = document.getElementById("statusText");
+  var statusDot = document.getElementById("statusDot");
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+  var cells = [], ghostBtns = [], ghostDiscs = [];
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2600);
+  }
+
+  function emptyGrid(){
+    var a = [], r, c, row;
+    for (r = 0; r < R; r++){ row = []; for (c = 0; c < C; c++) row.push(0); a.push(row); }
+    return a;
+  }
+  function dropRowIn(b, c){
+    for (var r = R - 1; r >= 0; r--) if (!b[r][c]) return r;
+    return -1;
+  }
+  var DIRS = [[0,1],[1,0],[1,1],[-1,1]];
+  function findWin(b, p){
+    var r, c, k, s, rr, cc, cells;
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++){
+      if (b[r][c] !== p) continue;
+      for (k = 0; k < 4; k++){
+        cells = [[r, c]]; rr = r; cc = c;
+        var ok = true;
+        for (s = 1; s < WIN; s++){
+          rr += DIRS[k][0]; cc += DIRS[k][1];
+          if (rr < 0 || rr >= R || cc < 0 || cc >= C || b[rr][cc] !== p){ ok = false; break; }
+          cells.push([rr, cc]);
+        }
+        if (ok) return cells;
+      }
+    }
+    return null;
+  }
+  function colEnabled(c){
+    // In Connect 4 the extra leftmost and rightmost columns are closed;
+    // they only open in Connect 5.
+    return WIN === 5 || (c > 0 && c < C - 1);
+  }
+  function validCols(b){
+    var v = [], c;
+    for (c = 0; c < C; c++) if (colEnabled(c) && dropRowIn(b, c) >= 0) v.push(c);
+    return v;
+  }
+
+  /* ---------- computer opponent (minimax, alpha-beta) ---------- */
+  function scoreWindow(w, p){
+    var opp = p === 1 ? 2 : 1, pc = 0, oc = 0, e = 0, i;
+    for (i = 0; i < WIN; i++){
+      if (w[i] === p) pc++; else if (w[i] === opp) oc++; else e++;
+    }
+    if (pc === WIN) return 100000;
+    if (pc === WIN - 1 && e === 1) return WIN === 5 ? 800 : 120;
+    if (pc === WIN - 2 && e === 2) return WIN === 5 ? 90 : 12;
+    if (WIN === 5 && pc === 2 && e === 3) return 10;
+    if (oc === WIN - 1 && e === 1) return WIN === 5 ? -750 : -110;
+    if (oc === WIN - 2 && e === 2) return WIN === 5 ? -70 : -8;
+    if (WIN === 5 && oc === 2 && e === 3) return -6;
+    return 0;
+  }
+  function scorePos(b, p){
+    var score = 0, r, c, k, s, rr, cc, w;
+    for (r = 0; r < R; r++) if (b[r][CENTER] === p) score += 4;
+    for (r = 0; r < R; r++) if (b[r][CENTER - 1] === p || b[r][CENTER + 1] === p) score += 1;
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) for (k = 0; k < 4; k++){
+      w = []; rr = r; cc = c;
+      var ok = true;
+      for (s = 0; s < WIN; s++){
+        if (rr < 0 || rr >= R || cc < 0 || cc >= C){ ok = false; break; }
+        w.push(b[rr][cc]); rr += DIRS[k][0]; cc += DIRS[k][1];
+      }
+      if (ok) score += scoreWindow(w, p);
+    }
+    return score;
+  }
+  function minimax(b, depth, alpha, beta, maxing){
+    var valid = validCols(b);
+    if (findWin(b, computerPlayer)) return 1000000 + depth;
+    if (findWin(b, humanPlayer)) return -1000000 - depth;
+    if (!valid.length) return 0;
+    if (depth === 0) return scorePos(b, computerPlayer);
+    var order = ORDER, i, col, row, val;
+    if (maxing){
+      val = -Infinity;
+      for (i = 0; i < order.length; i++){
+        col = order[i]; if (valid.indexOf(col) < 0) continue;
+        row = dropRowIn(b, col); b[row][col] = computerPlayer;
+        val = Math.max(val, minimax(b, depth - 1, alpha, beta, false));
+        b[row][col] = 0;
+        alpha = Math.max(alpha, val);
+        if (alpha >= beta) break;
+      }
+      return val;
+    }
+    val = Infinity;
+    for (i = 0; i < order.length; i++){
+      col = order[i]; if (valid.indexOf(col) < 0) continue;
+      row = dropRowIn(b, col); b[row][col] = humanPlayer;
+      val = Math.min(val, minimax(b, depth - 1, alpha, beta, true));
+      b[row][col] = 0;
+      beta = Math.min(beta, val);
+      if (alpha >= beta) break;
+    }
+    return val;
+  }
+  var DEPTH = { easy: 2, medium: 4, hard: 5 };
+  function aiChoose(){
+    var valid = validCols(grid);
+    if (difficulty === "easy" && Math.random() < 0.3){
+      return valid[Math.floor(Math.random() * valid.length)];
+    }
+    var order = ORDER, best = -Infinity, bc = valid[0], i, col, row, val;
+    for (i = 0; i < order.length; i++){
+      col = order[i]; if (valid.indexOf(col) < 0) continue;
+      row = dropRowIn(grid, col); grid[row][col] = computerPlayer;
+      val = minimax(grid, DEPTH[difficulty] - 1, -Infinity, Infinity, false);
+      grid[row][col] = 0;
+      if (val > best){ best = val; bc = col; }
+    }
+    return bc;
+  }
+
+  /* ---------- rendering ---------- */
+  function buildBoard(){
+    var r, c, i;
+    for (c = 0; c < C; c++){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ghostbtn";
+      btn.setAttribute("data-col", c);
+      btn.setAttribute("aria-label", "Drop disc in column " + (c + 1));
+      var g = document.createElement("span");
+      g.className = "ghost p1";
+      btn.appendChild(g);
+      previewEl.appendChild(btn);
+      ghostBtns.push(btn); ghostDiscs.push(g);
+    }
+    i = 0;
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++){
+      var cell = document.createElement("div");
+      cell.className = "cell";
+      cell.setAttribute("data-col", c);
+      cell.setAttribute("role", "gridcell");
+      boardEl.appendChild(cell);
+      cells.push(cell); i++;
+    }
+  }
+  function render(animCell){
+    var r, c, idx = 0;
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++){
+      var cell = cells[idx];
+      cell.innerHTML = "";
+      cell.classList.toggle("off", !colEnabled(c));
+      cell.classList.toggle("colhi", !gameOver && colEnabled(c) && hoverCol === c && dropRowIn(grid, c) >= 0);
+      var v = grid[r][c];
+      if (v){
+        var d = document.createElement("div");
+        d.className = "disc p" + v;
+        if (winSet && winSet[r + "," + c]) d.classList.add("win");
+        if (animCell && animCell.r === r && animCell.c === c){
+          var h = cell.offsetHeight || 60;
+          var fromPx = (r + 1) * (h + 8);
+          try {
+            var boardRect = boardEl.getBoundingClientRect();
+            var cellRect = cell.getBoundingClientRect();
+            if (cellRect && cellRect.height) fromPx = (cellRect.top - boardRect.top) + cellRect.height + 14;
+          } catch (e) {}
+          d.style.setProperty("--from", (-fromPx) + "px");
+          d.style.animationDuration = (340 + r * 70) + "ms";
+          d.classList.add("fall");
+        }
+        cell.appendChild(d);
+      }
+      idx++;
+    }
+    updatePreview();
+    if (typeof updateUndoUI === "function") updateUndoUI();
+  }
+  // Hover-only update: toggles highlights and the preview disc WITHOUT
+  // rebuilding the board cells, so a falling disc's animation is never
+  // interrupted by the pointer moving during the drop.
+  function updateHoverOnly(){
+    var idx = 0, r, c;
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++){
+      cells[idx].classList.toggle("colhi", !gameOver && colEnabled(c) && hoverCol === c && dropRowIn(grid, c) >= 0);
+      idx++;
+    }
+    updatePreview();
+  }
+  function updatePreview(){
+    var canPlay = !gameOver && !busy && !falling && !(mode === "ai" && current === computerPlayer);
+    for (var c = 0; c < C; c++){
+      ghostDiscs[c].className = "ghost p" + current;
+      var enabled = colEnabled(c);
+      ghostBtns[c].classList.toggle("off", !enabled);
+      ghostBtns[c].disabled = !enabled;
+      ghostBtns[c].setAttribute("aria-label", enabled ? "Drop disc in column " + (c + 1) : "Column " + (c + 1) + " is closed in Connect 4");
+      var show = canPlay && enabled && hoverCol === c && dropRowIn(grid, c) >= 0;
+      ghostBtns[c].classList.toggle("show", show);
+    }
+  }
+  function setStatus(msg, player){
+    statusText.textContent = msg;
+    statusDot.className = "turndot" + (player ? " p" + player : "");
+  }
+  function turnText(){
+    if (mode !== "ai") return colorName(current) + " to move — " + (current === 1 ? "Player 1" : "Player 2") + ", pass & play";
+    if (current === humanPlayer) return "Your turn, " + colorName(current);
+    return "Computer (" + colorName(current) + ") is thinking…";
+  }
+  function updateScores(){
+    document.getElementById("scoreP1").textContent = scores.p1;
+    document.getElementById("scoreP2").textContent = scores.p2;
+    document.getElementById("scoreDraws").textContent = scores.draws;
+    if (mode === "ai"){
+      document.getElementById("labelP1").textContent = humanPlayer === 1 ? "You (Red)" : "Computer (Red)";
+      document.getElementById("labelP2").textContent = humanPlayer === 2 ? "You (Yellow)" : "Computer (Yellow)";
+    } else {
+      document.getElementById("labelP1").textContent = "Player 1 (Red)";
+      document.getElementById("labelP2").textContent = "Player 2 (Yellow)";
+    }
+    var mn = document.getElementById("modeNote");
+    if (mn) mn.textContent = mode === "ai"
+      ? (humanPlayer === 1 ? "Vs Computer — you are Red and move first, computer is Yellow." : "Vs Computer — computer is Red and moves first, you are Yellow and play second.")
+      : "2 Players · Pass & Play — two people take turns on this same board and screen. Red (Player 1) goes first, then Yellow (Player 2). No computer moves.";
+  }
+
+  /* ---------- game flow ---------- */
+  function scheduleAi(){
+    busy = true;
+    boardEl.classList.add("locked");
+    setStatus(turnText(), computerPlayer);
+    updatePreview();
+    if (typeof updateUndoUI === "function") updateUndoUI();
+    // Wait until the player's disc has landed before the computer drops
+    // its own, so the two falling animations never cut each other off.
+    var wait = Math.max(520, lastFallMs + 90);
+    aiTimer = setTimeout(function(){
+      aiTimer = null;
+      busy = false;
+      boardEl.classList.remove("locked");
+      if (!gameOver) doPlay(aiChoose());
+    }, wait);
+  }
+  function newGame(){
+    if (aiTimer){ clearTimeout(aiTimer); aiTimer = null; }
+    if (fallTimer){ clearTimeout(fallTimer); fallTimer = null; }
+    falling = false; lastFallMs = 0;
+    grid = emptyGrid();
+    history = [];
+    current = 1;
+    gameOver = false;
+    winSet = null;
+    lastResult = null;
+    busy = false;
+    boardEl.classList.remove("locked");
+    render(null);
+    updateScores();
+    if (mode === "ai" && computerPlayer === 1){
+      setStatus("Computer (Red) opens — you play second, Yellow", 1);
+      scheduleAi();
+    } else {
+      setStatus(turnText(), 1);
+    }
+  }
+  function doPlay(col){
+    var r = dropRowIn(grid, col);
+    if (r < 0) return;
+    grid[r][col] = current;
+    history.push(col);
+    // Start the falling animation for this disc: discs lower down fall
+    // further, so they take a little longer to land.
+    lastFallMs = 340 + r * 70;
+    falling = true;
+    if (fallTimer) clearTimeout(fallTimer);
+    fallTimer = setTimeout(function(){
+      fallTimer = null;
+      falling = false;
+      updatePreview();
+      if (typeof updateUndoUI === "function") updateUndoUI();
+    }, lastFallMs + 40);
+    var w = findWin(grid, current);
+    if (w){
+      gameOver = true;
+      lastResult = current;
+      winSet = {};
+      w.forEach(function(cell){ winSet[cell[0] + "," + cell[1]] = true; });
+      if (current === 1) scores.p1++; else scores.p2++;
+      render({ r: r, c: col });
+      if (mode === "ai") setStatus(current === humanPlayer ? "You win — " + WIN + " in a row!" : "Computer wins — " + WIN + " in a row.", current);
+      else setStatus(colorName(current) + " (" + (current === 1 ? "Player 1" : "Player 2") + ") wins — " + WIN + " in a row!", current);
+      updateScores();
+      return;
+    }
+    if (!validCols(grid).length){
+      gameOver = true;
+      lastResult = 0;
+      scores.draws++;
+      render({ r: r, c: col });
+      setStatus("It is a draw — the board is full.", 0);
+      updateScores();
+      return;
+    }
+    current = current === 1 ? 2 : 1;
+    render({ r: r, c: col });
+    if (mode === "ai" && current === computerPlayer){
+      scheduleAi();
+    } else {
+      setStatus(turnText(), current);
+    }
+  }
+  function humanPlay(col){
+    if (gameOver || busy || falling) return;
+    if (!colEnabled(col)){ showToast("That side column is grayed out in Connect 4 — play in the middle seven columns, or switch to Connect 5 to open it."); return; }
+    if (mode === "ai" && current !== humanPlayer) return;
+    doPlay(col);
+  }
+  function plannedUndoSteps(){
+    if (!history || !history.length) return 0;
+    if (busy) return 1;
+    if (mode !== "ai") return 1;
+    if (gameOver){
+      if (lastResult === humanPlayer) return 1;
+      if (lastResult === computerPlayer) return Math.min(2, history.length);
+      var lastP = (history.length - 1) % 2 === 0 ? 1 : 2;
+      return lastP === humanPlayer ? 1 : Math.min(2, history.length);
+    }
+    return Math.min(2, history.length);
+  }
+  function updateUndoUI(){
+    var dis = !history || !history.length;
+    var b1 = document.getElementById("undoBtn"), b2 = document.getElementById("undoBtnMain");
+    if (b1) b1.disabled = dis;
+    if (b2) b2.disabled = dis;
+    var hint = document.getElementById("undoHint");
+    if (!hint) return;
+    var steps = plannedUndoSteps(), t;
+    if (dis) t = (mode === "ai" && computerPlayer === 1) ? "The computer will open — after that, Undo can remove its disc." : "Nothing to undo yet — drop a disc first.";
+    else if (mode !== "ai") t = "2 Players: Undo removes the last disc played.";
+    else if (busy) t = "Computer is thinking — Undo cancels its reply and takes back your move.";
+    else if (steps === 1 && history.length === 1 && computerPlayer === 1) t = "Undo removes the computer's opening disc.";
+    else if (steps === 1) t = "Undo takes back the last move so it can be played differently.";
+    else t = "Undo takes back your last move and the computer's reply (2 discs). Works in Connect 4 and Connect 5.";
+    if (hint.textContent !== t) hint.textContent = t;
+  }
+  function undo(){
+    var steps = plannedUndoSteps();
+    if (aiTimer){ clearTimeout(aiTimer); aiTimer = null; }
+    if (fallTimer){ clearTimeout(fallTimer); fallTimer = null; }
+    falling = false; lastFallMs = 0;
+    busy = false;
+    boardEl.classList.remove("locked");
+    if (!history || !history.length){ updateScores(); updateUndoUI(); return; }
+    if (gameOver){
+      if (lastResult === 1) scores.p1--;
+      else if (lastResult === 2) scores.p2--;
+      else if (lastResult === 0) scores.draws--;
+      gameOver = false;
+      winSet = null;
+      lastResult = null;
+    }
+    steps = Math.min(steps, history.length);
+    var n = steps;
+    while (n-- > 0) history.pop();
+    grid = emptyGrid();
+    history.forEach(function(col, i){
+      grid[dropRowIn(grid, col)][col] = i % 2 === 0 ? 1 : 2;
+    });
+    current = history.length % 2 === 0 ? 1 : 2;
+    render(null);
+    setStatus(turnText(), current);
+    updateScores();
+    updateUndoUI();
+    showToast(mode === "ai" && steps === 2 ? "Undid 2 discs — your move and the computer's reply" : "Undid the last move");
+  }
+
+  /* ---------- events ---------- */
+  function colFromEvent(e){
+    var t = e.target;
+    while (t && t !== wrapEl && !(t.getAttribute && t.getAttribute("data-col"))) t = t.parentNode;
+    if (!t || t === wrapEl) return -1;
+    return parseInt(t.getAttribute("data-col"), 10);
+  }
+  wrapEl.addEventListener("pointerover", function(e){
+    var c = colFromEvent(e);
+    if (c !== hoverCol){ hoverCol = c; updateHoverOnly(); }
+  });
+  wrapEl.addEventListener("pointerleave", function(){
+    hoverCol = -1; updateHoverOnly();
+  });
+  wrapEl.addEventListener("click", function(e){
+    var c = colFromEvent(e);
+    if (c >= 0) humanPlay(c);
+  });
+  ghostBtns.forEach(function(btn, c){
+    btn.addEventListener("focus", function(){ hoverCol = c; updateHoverOnly(); });
+    btn.addEventListener("blur", function(){ hoverCol = -1; updateHoverOnly(); });
+  });
+
+  var modeAiBtn = document.getElementById("modeAi");
+  var mode2pBtn = document.getElementById("mode2p");
+  function setMode(m){
+    mode = m;
+    modeAiBtn.setAttribute("aria-pressed", m === "ai" ? "true" : "false");
+    mode2pBtn.setAttribute("aria-pressed", m === "2p" ? "true" : "false");
+    document.getElementById("diffField").style.display = m === "ai" ? "" : "none";
+    document.getElementById("orderBar").style.display = m === "ai" ? "" : "none";
+    newGame();
+    showToast(m === "ai" ? "Vs Computer — pick Play first or Play second" : "2 Players · Pass & Play — take turns on the same board");
+  }
+  modeAiBtn.addEventListener("click", function(){ if (mode !== "ai") setMode("ai"); });
+  mode2pBtn.addEventListener("click", function(){ if (mode !== "2p") setMode("2p"); });
+
+  var firstBtn = document.getElementById("firstBtn");
+  var secondBtn = document.getElementById("secondBtn");
+  function updateOrderUI(){
+    firstBtn.setAttribute("aria-pressed", humanPlayer === 1 ? "true" : "false");
+    secondBtn.setAttribute("aria-pressed", humanPlayer === 2 ? "true" : "false");
+    document.getElementById("orderNote").textContent = humanPlayer === 1 ? "You are Red — you move first" : "Computer is Red and moves first — you are Yellow";
+  }
+  function setOrder(playSecond){
+    var hp = playSecond ? 2 : 1;
+    if (humanPlayer === hp && mode === "ai") return;
+    humanPlayer = hp;
+    computerPlayer = hp === 1 ? 2 : 1;
+    updateOrderUI();
+    if (mode !== "ai") setMode("ai"); else newGame();
+    showToast(playSecond ? "New game: you play second — computer (Red) opens, you are Yellow" : "New game: you play first — you are Red");
+  }
+  firstBtn.addEventListener("click", function(){ setOrder(false); });
+  secondBtn.addEventListener("click", function(){ setOrder(true); });
+
+  var win4Btn = document.getElementById("win4Btn");
+  var win5Btn = document.getElementById("win5Btn");
+  function updateWinUI(){
+    win4Btn.setAttribute("aria-pressed", WIN === 4 ? "true" : "false");
+    win5Btn.setAttribute("aria-pressed", WIN === 5 ? "true" : "false");
+    document.getElementById("winNote").textContent = WIN === 4 ? "First to 4 in a row" : "First to 5 in a row — longer game";
+    document.getElementById("gameHint").textContent = WIN === 4
+      ? "The leftmost and rightmost columns are grayed out and closed in Connect 4 — play the middle 7 columns. First to line up four — across, down, or diagonally — wins."
+      : "All 9 columns are open in Connect 5. Tap a column to drop your disc. First to line up five — across, down, or diagonally — wins. Four in a row is a threat, not a win.";
+  }
+  function setWin(n){
+    if (WIN === n) return;
+    WIN = n;
+    updateWinUI();
+    newGame();
+    showToast(n === 5 ? "Connect 5 — first to five in a row" : "Connect 4 — first to four in a row");
+  }
+  win4Btn.addEventListener("click", function(){ setWin(4); });
+  win5Btn.addEventListener("click", function(){ setWin(5); });
+  document.getElementById("difficulty").addEventListener("change", function(e){ difficulty = e.target.value; });
+  document.getElementById("newBtn").addEventListener("click", newGame);
+  document.getElementById("undoBtn").addEventListener("click", undo);
+  document.getElementById("undoBtnMain").addEventListener("click", undo);
+  document.addEventListener("keydown", function(e){
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")){ e.preventDefault(); undo(); }
+  });
+
+  buildBoard();
+  updateWinUI();
+  updateOrderUI();
+  newGame();
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2600);
+  }
+
+  // The standalone file that gets downloaded — the complete game in one file.
+  function standaloneHTML(){
+    var lines = [
+      "<!doctype html>",
+      "<html lang=\"en\">",
+      "<head>",
+      "<meta charset=\"utf-8\">",
+      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+      "<title>Connect Four & Five — code-connect</title>",
+      "<style>",
+      "  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#0f1310;color:#edf1ed;display:grid;place-items:center;min-height:100vh;padding:20px;box-sizing:border-box}",
+      "  main{max-width:640px;width:100%;text-align:center}",
+      "  h1{margin:0 0 4px;font-size:30px;letter-spacing:-.02em}",
+      "  #status{font-weight:600;font-size:17px;min-height:24px;margin:10px 0 14px}",
+      "  .board{background:#1f55a5;border-radius:14px;padding:9px;display:grid;grid-template-columns:repeat(9,1fr);gap:6px;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18)}",
+      "  .cell{aspect-ratio:1;border-radius:50%;background:#101623;display:grid;place-items:center;cursor:pointer}",
+      "  .cell.off{background:#79827b;cursor:not-allowed}",
+      "  .disc{width:86%;height:86%;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),inset 0 3px 0 rgba(255,255,255,.28)}",
+      "  .disc.fall{animation:sfall .55s cubic-bezier(.55,.06,.68,.19);position:relative;z-index:3;will-change:transform}",
+      "  @keyframes sfall{0%{transform:translateY(var(--from,-200px))}72%{transform:translateY(0)}84%{transform:translateY(-6%)}93%{transform:translateY(2%)}100%{transform:translateY(0)}}",
+      "  @media (prefers-reduced-motion: reduce){.disc.fall{animation:none}}",
+      "  .p1{background:#e5484d}.p2{background:#f5c518}",
+      "  .win{box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),0 0 0 3px #fff}",
+      "  .controls{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}",
+      "  button,select{font:inherit;font-weight:600;border-radius:999px;padding:11px 18px;min-height:46px;cursor:pointer}",
+      "  button{background:#2ebf8a;color:#07120d;border:0}",
+      "  select{background:#171b18;color:#edf1ed;border:1px solid #2a302b}",
+      "  #score{color:#9aa79e;font-size:14px;margin-top:12px}",
+      "</style>",
+      "</head>",
+      "<body>",
+      "<main>",
+      "  <h1>Connect Four &amp; Five</h1>",
+      "  <div id=\"status\">Red to move</div>",
+      "  <div class=\"board\" id=\"board\"></div>",
+      "  <div class=\"controls\">",
+      "    <select id=\"mode\" aria-label=\"Game mode\">",
+      "      <option value=\"ai\">Vs computer</option>",
+      "      <option value=\"2p\">2 players</option>",
+      "    </select>",
+      "    <select id=\"winlen\" aria-label=\"How many in a row to win\">",
+      "      <option value=\"4\">Connect 4</option>",
+      "      <option value=\"5\">Connect 5</option>",
+      "    </select>",
+      "    <select id=\"order\" aria-label=\"Play first or second\">",
+      "      <option value=\"first\">Play first (Red)</option>",
+      "      <option value=\"second\">Play second (Yellow)</option>",
+      "    </select>",
+      "    <button id=\"undo\" type=\"button\">↩ Undo last move</button>",
+      "    <button id=\"new\" type=\"button\">New game</button>",
+      "  </div>",
+      "  <p id=\"score\"></p>",
+      "</main>",
+      "<scr" + "ipt>",
+      "var R=6,C=9,WIN=4,CENTER=4,ORDER=[4,3,5,2,6,1,7,0,8];",
+      "var g,hist,cur,over,mode=\"ai\",human=1,comp=2,lastRes=null,aiT=null,fallUntil=0,wins={1:0,2:0,d:0};",
+      "var boardEl=document.getElementById(\"board\");",
+      "var statusEl=document.getElementById(\"status\");",
+      "var scoreEl=document.getElementById(\"score\");",
+      "function emptyGrid(){var a=[],r,c;for(r=0;r<R;r++){var row=[];for(c=0;c<C;c++)row.push(0);a.push(row);}return a;}",
+      "function dropRow(b,c){for(var r=R-1;r>=0;r--){if(!b[r][c])return r;}return -1;}",
+      "function pname(p){return p===1?\"Red\":\"Yellow\";}",
+      "function line(b,p){",
+      "  var dirs=[[0,1],[1,0],[1,1],[-1,1]],r,c,k,s,rr,cc,cells,ok;",
+      "  for(r=0;r<R;r++)for(c=0;c<C;c++){if(b[r][c]!==p)continue;",
+      "    for(k=0;k<4;k++){cells=[[r,c]];rr=r;cc=c;ok=true;",
+      "      for(s=1;s<WIN;s++){rr+=dirs[k][0];cc+=dirs[k][1];",
+      "        if(rr<0||rr>=R||cc<0||cc>=C||b[rr][cc]!==p){ok=false;break;}",
+      "        cells.push([rr,cc]);}",
+      "      if(ok)return cells;}}",
+      "  return null;",
+      "}",
+      "function render(winCells,anim){",
+      "  boardEl.innerHTML=\"\";",
+      "  var r,c,i=0;",
+      "  for(r=0;r<R;r++)for(c=0;c<C;c++){",
+      "    var cell=document.createElement(\"div\");cell.className=\"cell\"+((WIN===4&&(c===0||c===C-1))?\" off\":\"\");cell.setAttribute(\"data-i\",i);",
+      "    if(g[r][c]){var d=document.createElement(\"div\");d.className=\"disc p\"+g[r][c];",
+      "      if(winCells&&winCells[r+\",\"+c])d.className+=\" win\";",
+      "      if(anim&&anim.r===r&&anim.c===c){var sz=boardEl.clientWidth?boardEl.clientWidth/9:54;d.style.setProperty(\"--from\",(-((r+1)*(sz+4)))+\"px\");d.style.animationDuration=(340+r*70)+\"ms\";d.className+=\" fall\";}",
+      "      cell.appendChild(d);}",
+      "    boardEl.appendChild(cell);i++;}",
+      "  scoreEl.textContent=\"Red \"+wins[1]+\"  ·  Draws \"+wins.d+\"  ·  Yellow \"+wins[2];",
+      "}",
+      "function setStatus(t){statusEl.textContent=t;}",
+      "function play(c){",
+      "  if(over)return;",
+      "  if(Date.now()<fallUntil)return;",
+      "  if(WIN===4&&(c===0||c===C-1))return;",
+      "  var r=dropRow(g,c);if(r<0)return;",
+      "  g[r][c]=cur;hist.push(c);fallUntil=Date.now()+340+r*70+40;",
+      "  var w=line(g,cur);",
+      "  if(w){over=true;lastRes=cur;wins[cur]++;var ws={};w.forEach(function(x){ws[x[0]+\",\"+x[1]]=true;});render(ws,{r:r,c:c});setStatus(mode===\"ai\"?(cur===human?\"You win — \"+WIN+\" in a row!\":\"Computer wins — \"+WIN+\" in a row!\"):pname(cur)+\" wins — \"+WIN+\" in a row!\");return;}",
+      "  if(validCols(g).length===0){over=true;lastRes=0;wins.d++;render(null,{r:r,c:c});setStatus(\"It is a draw.\");return;}",
+      "  cur=cur===1?2:1;render(null,{r:r,c:c});setStatus(mode===\"ai\"?(cur===human?\"Your turn, \"+pname(cur):\"Computer is thinking...\"):pname(cur)+\" to move\");",
+      "  if(mode===\"ai\"&&cur===comp){aiT=setTimeout(aiMove,780);}",
+      "}",
+      "function scorePos(b,p){",
+      "  var opp=p===human?comp:human,score=0,r,c,k,s,rr,cc,w,ok;",
+      "  for(r=0;r<R;r++)if(b[r][CENTER]===p)score+=4;",
+      "  var dirs=[[0,1],[1,0],[1,1],[-1,1]];",
+      "  for(r=0;r<R;r++)for(c=0;c<C;c++)for(k=0;k<4;k++){w=[];rr=r;cc=c;ok=true;",
+      "    for(s=0;s<WIN;s++){if(rr<0||rr>=R||cc<0||cc>=C){ok=false;break;}w.push(b[rr][cc]);rr+=dirs[k][0];cc+=dirs[k][1];}",
+      "    if(!ok)continue;",
+      "    var pc=0,oc=0,e=0,i;for(i=0;i<WIN;i++){if(w[i]===p)pc++;else if(w[i]===opp)oc++;else e++;}",
+      "    if(pc===WIN)score+=100000;else if(pc===WIN-1&&e===1)score+=(WIN===5?800:120);else if(pc===WIN-2&&e===2)score+=(WIN===5?90:12);",
+      "    else if(oc===WIN-1&&e===1)score-=(WIN===5?750:110);else if(oc===WIN-2&&e===2)score-=(WIN===5?70:8);}",
+      "  return score;",
+      "}",
+      "function validCols(b){var v=[],c;for(c=0;c<C;c++){if(WIN===4&&(c===0||c===C-1))continue;if(dropRow(b,c)>=0)v.push(c);}return v;}",
+      "function minimax(b,depth,alpha,beta,maxing){",
+      "  var valid=validCols(b);",
+      "  if(line(b,comp))return 1000000+depth;",
+      "  if(line(b,human))return -1000000-depth;",
+      "  if(!valid.length)return 0;",
+      "  if(depth===0)return scorePos(b,comp);",
+      "  var order=ORDER,i,col,row,val;",
+      "  if(maxing){val=-Infinity;",
+      "    for(i=0;i<order.length;i++){col=order[i];if(valid.indexOf(col)<0)continue;row=dropRow(b,col);b[row][col]=comp;val=Math.max(val,minimax(b,depth-1,alpha,beta,false));b[row][col]=0;alpha=Math.max(alpha,val);if(alpha>=beta)break;}",
+      "    return val;}",
+      "  val=Infinity;",
+      "  for(i=0;i<order.length;i++){col=order[i];if(valid.indexOf(col)<0)continue;row=dropRow(b,col);b[row][col]=human;val=Math.min(val,minimax(b,depth-1,alpha,beta,true));b[row][col]=0;beta=Math.min(beta,val);if(alpha>=beta)break;}",
+      "  return val;",
+      "}",
+      "function bestCol(){",
+      "  var valid=validCols(g),order=ORDER,best=-Infinity,bc=valid[0],i,col,row,val;",
+      "  for(i=0;i<order.length;i++){col=order[i];if(valid.indexOf(col)<0)continue;row=dropRow(g,col);g[row][col]=comp;val=minimax(g,4,-Infinity,Infinity,false);g[row][col]=0;if(val>best){best=val;bc=col;}}",
+      "  return bc;",
+      "}",
+      "function aiMove(){aiT=null;if(!over)play(bestCol());}",
+      "function undo(){",
+      "  fallUntil=0;var pending=!!aiT;if(aiT){clearTimeout(aiT);aiT=null;}",
+      "  if(!hist||!hist.length)return;",
+      "  var steps=1;",
+      "  if(mode===\"ai\"&&!pending){if(over&&lastRes===human)steps=1;else steps=Math.min(2,hist.length);}",
+      "  if(over){if(lastRes===1)wins[1]--;else if(lastRes===2)wins[2]--;else if(lastRes===0)wins.d--;over=false;lastRes=null;}",
+      "  steps=Math.min(steps,hist.length);while(steps-->0)hist.pop();",
+      "  g=emptyGrid();hist.forEach(function(col,i){g[dropRow(g,col)][col]=i%2===0?1:2;});",
+      "  cur=hist.length%2===0?1:2;render(null);setStatus(mode===\"ai\"?(cur===human?\"Your turn, \"+pname(cur):\"Computer is thinking...\"):pname(cur)+\" to move\");",
+      "  if(mode===\"ai\"&&cur===comp)aiT=setTimeout(aiMove,420);",
+      "}",
+      "function newGame(){if(aiT){clearTimeout(aiT);aiT=null;}fallUntil=0;g=emptyGrid();hist=[];cur=1;over=false;lastRes=null;render(null);if(mode===\"ai\"&&comp===1){setStatus(\"Computer (Red) opens — you are Yellow\");aiT=setTimeout(aiMove,420);}else setStatus(mode===\"ai\"?\"Your turn, \"+pname(cur):\"Red to move\");}",
+      "boardEl.addEventListener(\"click\",function(e){",
+      "  var t=e.target;while(t&&!(t.getAttribute&&t.getAttribute(\"data-i\")))t=t.parentNode;",
+      "  if(!t)return;",
+      "  if(mode===\"ai\"&&cur===comp)return;",
+      "  play(parseInt(t.getAttribute(\"data-i\"),10)%C);",
+      "});",
+      "document.getElementById(\"new\").addEventListener(\"click\",newGame);",
+      "document.getElementById(\"undo\").addEventListener(\"click\",undo);",
+      "document.getElementById(\"mode\").addEventListener(\"change\",function(e){mode=e.target.value;document.getElementById(\"order\").disabled=(mode!==\"ai\");newGame();});",
+      "document.getElementById(\"winlen\").addEventListener(\"change\",function(e){WIN=parseInt(e.target.value,10);newGame();});",
+      "document.getElementById(\"order\").addEventListener(\"change\",function(e){if(e.target.value===\"second\"){human=2;comp=1;}else{human=1;comp=2;}newGame();});",
+      "newGame();",
+      "</scr" + "ipt>",
+      "</body>",
+      "</html>"
+    ];
+    return lines.join("\n");
+  }
+
+  document.getElementById("downloadBtn").addEventListener("click", function(){
+    var blob = new Blob([standaloneHTML()], { type: "text/html" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "code-connect.html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    showToast("Downloading code-connect.html — the game in one file");
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    var text = standaloneHTML();
+    function done(){ showToast("Code copied — paste it into any .html file"); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { showToast("Copy not available — use Download instead"); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>
